@@ -68,8 +68,6 @@ logs/
 *.tmp
 *.temp
 scratch/
-test_*.py
-debug_*
 
-# Dashboard artifacts
+# Dashboard artifacts (keep only index.html)
 dashboard_*.html
