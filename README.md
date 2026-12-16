@@ -7,7 +7,7 @@ A production-grade AI system for resume analysis, structured data extraction, an
 This system processes CVs through an intelligent pipeline combining multiple advanced techniques:
 
 1. **Structured Data Extraction** - AI agent with 4 validation tools extracts key information with 95%+ accuracy
-2. **Semantic Q&A** - RAG system with section-aware chunking and state-of-the-art embeddings (BGE-Large 1024-dim)
+2. **Semantic Q&A** - RAG system with multilingual E5 embeddings (384-dim, supports Hebrew & English)
 3. **Professional Critique** - AI-generated analysis with strengths, improvement areas, and career suggestions
 4. **Full Debug Visibility** - See every step of the pipeline with detailed logging and threshold analysis
 
@@ -47,12 +47,12 @@ This system processes CVs through an intelligent pipeline combining multiple adv
 | Component | Technology | Rationale |
 |-----------|-----------|-----------|
 | **LLM** | Claude Opus 5.5 | Most capable model, best extraction quality |
-| **Embeddings** | BGE-Large-EN-v1.5 | 1024-dimensional, outperforms smaller models |
-| **Vector Store** | FAISS | Local processing, no cloud, fast retrieval |
-| **Reranking** | Cohere | 20-30% quality improvement over raw similarity |
+| **Embeddings** | Multilingual-E5-Small | 384-dimensional, supports Hebrew & English |
+| **Vector Store** | FAISS (IndexFlatIP) | Local processing, no cloud, cosine similarity |
 | **Validation** | Claude Haiku | 10x cheaper than Opus, accurate validation |
-| **Parsing** | PyPDF2, python-docx | Support PDF and DOCX formats |
-| **Chunking** | Recursive split + sections | Maintains coherence and document structure |
+| **Parsing** | PyPDF2 | PDF text extraction with Unicode support |
+| **Chunking** | Paragraph-based | Splits on double newlines, 400 chars with 80 overlap |
+| **Search** | Hybrid (Vector + BM25) | Combines semantic and lexical matching |
 
 ## System Architecture
 
@@ -67,21 +67,20 @@ AI Agent Extraction (Claude Opus 5.5)
     ├─ Skill extraction & categorization
     └─ 4 specialized validation tools
     ↓
-Section Detection & Chunking
-    ├─ Section awareness (Education, Experience, Skills, etc.)
-    ├─ Recursive splitting (1000 chars, 150 overlap)
-    └─ Metadata preservation
+Paragraph-based Chunking
+    ├─ Splits on double newlines (§ boundaries)
+    ├─ 400 characters per chunk, 80 char overlap
+    └─ Multilingual support (Hebrew & English)
     ↓
-BGE Embeddings (1024-dimensional)
+Multilingual-E5-Small Embeddings (384-dimensional)
     ↓
-FAISS Vector Index (Local storage)
+FAISS Vector Index (IndexFlatIP, cosine similarity)
     ↓
 Query Processing
-    ├─ Retrieve top-10 chunks
-    ├─ Cohere reranking → top-5
+    ├─ Hybrid search: Vector + BM25 retrieval
     ├─ Smart threshold filtering
     ├─ Multi-factor decision engine
-    └─ Confidence scoring
+    └─ Automatic language detection
     ↓
 Answer Generation
     ├─ Claude Opus 5.5 generation
@@ -209,41 +208,41 @@ decision = SmartThreshold.decide(
 
 ## Configuration
 
-Edit `src/utils/config.py` to customize:
+The system uses sensible defaults, but can be customized:
 
 ```python
-# Models
-OPUS_MODEL = "claude-opus-5-5"
-HAIKU_MODEL = "claude-haiku-3-5"
-EMBEDDING_MODEL = "BAAI/bge-large-en-v1.5"
+# Embeddings (multilingual-e5-small)
+# - 384 dimensions
+# - Supports Hebrew & English
+# - Automatic prefix: "passage: " for documents, "query: " for questions
 
-# Chunking
-CHUNK_SIZE = 1000
-CHUNK_OVERLAP = 150
+# Chunking (Paragraph-based)
+CHUNK_SIZE = 400  # characters
+CHUNK_OVERLAP = 80  # characters
 
-# RAG
-TOP_K_RETRIEVAL = 10
-TOP_K_RERANKED = 5
-USE_RERANKING = True
-HALLUCINATION_CHECK = True
+# Search (Hybrid retrieval)
+# - BM25: Lexical keyword matching
+# - Vector: Semantic similarity (cosine)
+# - Alpha: 0.7 (vector) + 0.3 (BM25)
 
-# Thresholds
-MIN_SIMILARITY_SCORE = 0.45
-BASE_THRESHOLD = 0.60
-HIGH_CONFIDENCE_THRESHOLD = 0.75
+# Thresholds (Smart threshold)
+# - EXACT_MATCH: 0.90+
+# - HIGHLY_RELEVANT: 0.75-0.90
+# - RELEVANT: 0.60-0.75
+# - MARGINAL: 0.45-0.60
+# - NOISE: <0.45
 ```
 
 ## Performance
 
 | Operation | Time | Quality |
 |-----------|------|---------|
-| Parse PDF (5 pages) | 1-2s | - |
+| Parse PDF/Text | <1s | - |
 | Extract with validation | 7-15s | 95%+ accuracy |
-| Create embeddings | 1-2s | 1024-dim BGE |
-| Index with FAISS | <1s | - |
-| Q&A with reranking | 7-15s | 94%+ grounding |
-| Hallucination detection | 2-3s | - |
-| Self-correction cycle | 7-15s | - |
+| Create embeddings (E5-Small) | 1-2s | 384-dimensional, multilingual |
+| Index with FAISS | <1s | Cosine similarity |
+| Hybrid search (Vector+BM25) | 1-2s | Semantic + lexical |
+| Answer generation | 5-10s | Direct, concise answers |
 
 ## Privacy & Security
 
@@ -345,13 +344,13 @@ result = engine.answer_question_with_full_debug(
 
 ## Why This Architecture
 
-1. **Claude Opus 5.5** - Not just good, it's the best available model for understanding context
-2. **BGE-Large 1024-dim** - Superior to smaller embeddings (384-dim) for semantic understanding
-3. **Local FAISS** - Complete control, no cloud vendor lock-in, deterministic results
-4. **Multi-factor Thresholds** - Better decisions than raw similarity score alone
-5. **Cohere Reranking** - 20-30% quality improvement with minimal latency
-6. **Self-Correction** - Automatically fixes hallucinations up to 3 times
-7. **Full Transparency** - Debug logs show every decision for verification
+1. **Claude Opus 5.5** - Best LLM for structured extraction and reasoning
+2. **Multilingual-E5-Small** - Efficient 384-dim embeddings with Hebrew & English support
+3. **Paragraph-based Chunking** - Works with any text format, robust across document types
+4. **Hybrid Search** - Combines semantic (vector) + lexical (BM25) for better retrieval
+5. **Local FAISS** - Complete control, no cloud vendor lock-in, deterministic results
+6. **Smart Thresholds** - Multi-factor decisions reduce noise and improve relevance
+7. **Direct Answers** - Concise, focused responses without unnecessary fluff
 
 ## Development
 
@@ -401,6 +400,6 @@ Contributions welcome! Please:
 
 ---
 
-**Version 2.0** | Smart Threshold System | Production Ready ✨
+**Version 2.0** | Multilingual RAG with Hybrid Search | Production Ready ✨
 
-Built with Claude Opus 5.5, BGE-Large Embeddings, and FAISS Vector Store
+Built with Claude Opus 5.5, Multilingual-E5-Small Embeddings, and FAISS Vector Store

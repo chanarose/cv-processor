@@ -124,6 +124,27 @@ def process_tool_call(tool_name: str, tool_input: dict) -> str:
 
     return json.dumps(result)
 
+def extract_json_from_response(text: str) -> str:
+    """Extract JSON from response text, handling nested structures."""
+    text = text.strip()
+
+    # Find first { and track nesting to find matching }
+    start_idx = text.find('{')
+    if start_idx == -1:
+        return None
+
+    brace_count = 0
+    for i in range(start_idx, len(text)):
+        if text[i] == '{':
+            brace_count += 1
+        elif text[i] == '}':
+            brace_count -= 1
+            if brace_count == 0:
+                return text[start_idx:i+1]
+
+    return None
+
+
 def extract_cv_data(cv_text: str) -> ExtractionResult:
     """Extract structured data from CV text using Claude Agent."""
     messages = [
@@ -225,9 +246,8 @@ RULES:
                     text_response += content_block.text
 
             try:
-                json_match = re.search(r'\{[^{}]*"first_name"[^{}]*\}', text_response, re.DOTALL)
-                if json_match:
-                    json_str = json_match.group()
+                json_str = extract_json_from_response(text_response)
+                if json_str:
                     cv_data_dict = json.loads(json_str)
 
                     # Handle missing fields with defaults

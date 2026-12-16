@@ -55,7 +55,7 @@ def allowed_file(filename):
 
 def initialize_vector_store(cv_text):
     """Initialize vector store with CV text."""
-    vector_store = VectorStore(model_name="all-MiniLM-L6-v2")
+    vector_store = VectorStore()
     vector_store.add_cv(cv_text)
     query_engine = CVQueryEngine(vector_store)
     return vector_store, query_engine
