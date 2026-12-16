@@ -5,6 +5,7 @@ Uses Claude Haiku for fast, cost-effective validation
 
 import os
 import json
+from typing import List, Dict
 from anthropic import Anthropic
 
 class CVJudge:

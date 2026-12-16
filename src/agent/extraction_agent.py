@@ -2,8 +2,10 @@ import json
 import re
 from typing import Any
 from anthropic import Anthropic
+from dotenv import load_dotenv
 from utils.data_models import CVData, ExtractionResult
 
+load_dotenv()
 client = Anthropic()
 
 TOOLS = [
