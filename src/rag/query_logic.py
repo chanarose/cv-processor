@@ -39,9 +39,8 @@ class QueryLogic:
         Returns:
             {
                 "question": str,
-                "answer": str,
-                "sources": List[Dict],  # chunks used as sources
-                "confidence": float,     # 0-1 based on retrieval quality
+                "answer": str,           # Short, direct answer only
+                "sources": List[Dict]    # chunks used as sources
             }
         """
 
@@ -53,8 +52,7 @@ class QueryLogic:
                 "question": question,
                 "answer": "לא נמצאה מידע רלוונטי בקורות החיים" if self._is_hebrew(question)
                          else "No relevant information found in CV",
-                "sources": [],
-                "confidence": 0.0
+                "sources": []
             }
 
         # Step 2: Prepare sources
@@ -94,14 +92,10 @@ class QueryLogic:
                 answer = block.text
                 break
 
-        # Calculate confidence from retrieval scores
-        avg_score = sum(score for _, score in chunks) / len(chunks)
-
         return {
             "question": question,
             "answer": answer,
-            "sources": sources,
-            "confidence": float(avg_score)
+            "sources": sources
         }
 
     def _is_hebrew(self, text: str) -> bool:
@@ -113,7 +107,8 @@ class QueryLogic:
         """Build prompt for Claude"""
 
         if is_hebrew:
-            return f"""קרא את המקורות הבאים ותענה על השאלה בעברית.
+            return f"""קרא את המקורות הבאים ותענה על השאלה בעברית בתשובה קצרה וישירה בלבד.
+לא צריך הסברים נוספים, התשובה צריכה להיות למה שנשאלו בדיוק.
 אם אין מספיק מידע, אמור זאת בבירור.
 
 שאלה: {question}
@@ -121,9 +116,10 @@ class QueryLogic:
 מקורות:
 {context}
 
-תשובה (בעברית, בעזרת המקורות בלבד):"""
+תשובה (בעברית, קצרה וישירה בלבד):"""
         else:
-            return f"""Read the following sources and answer the question in English.
+            return f"""Read the following sources and answer the question in English with a short, direct answer only.
+No extra explanations, the answer should be exactly what was asked.
 If there is not enough information, state that clearly.
 
 Question: {question}
@@ -131,7 +127,7 @@ Question: {question}
 Sources:
 {context}
 
-Answer (in English, based solely on the sources):"""
+Answer (in English, short and direct only):"""
 
     def answer_multiple(self, questions: List[str]) -> List[Dict]:
         """Answer multiple questions"""

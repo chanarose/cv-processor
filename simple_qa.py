@@ -33,9 +33,7 @@ def ask_about_cv(cv_text: str, questions: list) -> list:
         print(f"\n[Q{i}] {question}")
         result = query_logic.answer(question)
         results.append(result)
-
-        print(f"[A{i}] {result['answer'][:200]}...")
-        print(f"      Confidence: {result['confidence']:.1%}")
+        print(f"[A{i}] {result['answer']}")
 
     return results
 
@@ -84,5 +82,4 @@ if __name__ == "__main__":
     print("="*60)
     for i, result in enumerate(results, 1):
         print(f"\nQ{i}: {result['question']}")
-        print(f"Confidence: {result['confidence']:.1%}")
-        print(f"Sources: {len(result['sources'])}")
+        print(f"A{i}: {result['answer']}")

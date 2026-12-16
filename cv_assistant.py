@@ -129,26 +129,11 @@ def main():
 
         try:
             result = query_logic.answer(question)
-
-            # Display answer
-            print("📌 ANSWER:")
-            print("-" * 60)
             print(result['answer'])
             print()
 
-            # Display confidence and sources
-            print("📊 DETAILS:")
-            print(f"  Confidence: {result['confidence']:.1%}")
-            print(f"  Sources: {len(result['sources'])} chunk(s) used")
-
-            if result['sources']:
-                print(f"\n  Top source (Score: {result['sources'][0]['score']:.3f}):")
-                print(f"  {result['sources'][0]['text'][:120]}...\n")
-
         except Exception as e:
             print(f"Error: {e}\n")
-
-        print("-" * 60 + "\n")
 
 
 if __name__ == "__main__":

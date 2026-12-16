@@ -108,35 +108,11 @@ def main():
         print("-" * 60)
 
         result = query_logic.answer(question)
-
-        # Display answer
-        answer = result['answer']
-        if len(answer) > 300:
-            answer = answer[:300] + "..."
-
-        print(f"[A{i}] {answer}\n")
-
-        # Display confidence
-        print(f"Confidence: {result['confidence']:.1%}")
-        print(f"Sources: {len(result['sources'])} chunk(s)")
-
-        if result['sources']:
-            print(f"Top source score: {result['sources'][0]['score']:.3f}")
+        print(f"[A{i}] {result['answer']}\n")
 
     print("\n" + "="*60)
     print("✓ Demo Complete!")
     print("="*60)
-    print("""
-System Features:
-✓ Multilingual E5 Embeddings (384-dim)
-✓ Hebrew + English Questions
-✓ Confidence Scoring
-✓ Source Attribution
-✓ Automatic Language Detection
-
-Try it yourself:
-  python cv_assistant.py
-    """)
 
 if __name__ == "__main__":
     main()
