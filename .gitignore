@@ -1,9 +1,24 @@
+# Environment
+.env
+.env.local
+.env.*.local
+
+# API Keys & Secrets
+*_KEY
+*_SECRET
+credentials.json
+*.pem
+*.key
+
 # Python
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
 .Python
+env/
+venv/
+ENV/
 build/
 develop-eggs/
 dist/
@@ -16,18 +31,9 @@ parts/
 sdist/
 var/
 wheels/
-pip-wheel-metadata/
-share/python-wheels/
 *.egg-info/
 .installed.cfg
 *.egg
-MANIFEST
-
-# Virtual environments
-venv/
-ENV/
-env/
-.venv
 
 # IDE
 .vscode/
@@ -36,42 +42,34 @@ env/
 *.swo
 *~
 .DS_Store
-*.code-workspace
 
 # Project specific
 cv_store/
+*.faiss
+chunks.json
+metadata.json
+correction_log.json
 *.pdf
 *.docx
 *.doc
-resume_extracted.json
-.env
-.env.local
-*.pyc
 
-# Gradio/Streamlit
-.streamlit/
-gradio_cached_examples/
-flagged/
-
-# Jupyter
-.ipynb_checkpoints/
-*.ipynb
-
-# Models (large files)
-models/embeddings/
-*.bin
-*.safetensors
+# Database & Cache
+*.db
+*.sqlite
+*.sqlite3
+.cache/
+*.cache
 
 # Logs
 *.log
 logs/
 
-# Temporary files
+# Temp files
 *.tmp
 *.temp
-/tmp/
-/temp/
+scratch/
+test_*.py
+debug_*
 
-# OS
-Thumbs.db
-.DS_Store
+# Dashboard artifacts
+dashboard_*.html

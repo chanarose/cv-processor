@@ -33,11 +33,17 @@ setup(
         "numpy>=1.24.0",
         "pydantic>=2.0.0",
         "python-dotenv>=1.0.0",
+        "flask>=2.3.0",
+        "flask-cors>=4.0.0",
     ],
     extras_require={
         "ui": [
             "gradio>=4.0.0",
             "streamlit>=1.0.0",
+        ],
+        "api": [
+            "flask>=2.3.0",
+            "flask-cors>=4.0.0",
         ],
         "dev": [
             "pytest>=7.0",

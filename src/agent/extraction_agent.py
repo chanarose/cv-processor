@@ -2,7 +2,7 @@ import json
 import re
 from typing import Any
 from anthropic import Anthropic
-from data_models import CVData, ExtractionResult
+from utils.data_models import CVData, ExtractionResult
 
 client = Anthropic()
 

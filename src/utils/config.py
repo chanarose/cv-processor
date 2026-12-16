@@ -10,13 +10,22 @@ from pathlib import Path
 # 🤖 LLM Configuration - BEST MODELS
 # ============================================================================
 
-# Primary LLM: Claude Opus 5.5 (Anthropic's most capable model)
+# Primary LLM: Claude Opus 5.5 (Most capable for agents)
 LLM_CONFIG = {
     "provider": "anthropic",
     "model": "claude-opus-5-5",
-    "temperature": 0.3,  # Low for factual extraction
-    "max_tokens": 2000,
-    "timeout": 30,
+    "temperature": 0.2,  # Very focused
+    "max_tokens": 4096,  # Allow longer reasoning
+    "timeout": 60,  # Longer for complex extraction
+}
+
+# Judge LLM: Claude Haiku (Fast validation)
+JUDGE_CONFIG = {
+    "provider": "anthropic",
+    "model": "claude-3-5-haiku",
+    "temperature": 0.1,  # Deterministic
+    "max_tokens": 500,
+    "timeout": 20,
 }
 
 # Alternative LLM: Groq (Free tier option)
@@ -31,14 +40,15 @@ GROQ_CONFIG = {
 # 🔍 Embedding Configuration - BEST MODELS
 # ============================================================================
 
-# Primary Embedding: BGE-Large (Better than all-MiniLM)
-# Superior semantic understanding, especially for resumes
+# Primary Embedding: BGE-Large (Best in class)
+# 1024-dimensional vectors for maximum semantic understanding
 EMBEDDING_CONFIG = {
     "model_name": "BAAI/bge-large-en-v1.5",  # State-of-the-art
     "cache_folder": "./models/embeddings",
-    "device": "cpu",  # Set to "cuda" if GPU available
+    "device": "cuda",  # GPU recommended for speed
     "normalize_embeddings": True,
     "max_length": 512,
+    "trust_remote_code": True,
 }
 
 # Alternative Embedding Models (fallback options)
@@ -79,7 +89,7 @@ CHUNKING_CONFIG = {
 }
 
 # ============================================================================
-# 🔗 Vector Store Configuration - OPTIMIZED
+# 🔗 Vector Store Configuration - ENTERPRISE GRADE
 # ============================================================================
 
 VECTOR_STORE_CONFIG = {
@@ -88,8 +98,20 @@ VECTOR_STORE_CONFIG = {
     "index_type": "IndexFlatL2",        # L2 distance (reliable)
     "cache_enabled": True,
     "batch_size": 32,                   # For embedding generation
-    "similarity_threshold": 0.5,        # Minimum relevance
-    "top_k_retrieve": 7,                # Retrieve top 7 (better context)
+    "similarity_threshold": 0.3,        # Lower threshold for reranking
+    "top_k_retrieve": 10,               # Retrieve top 10 for reranking
+    "enable_reranking": True,           # Enable Cohere reranker
+}
+
+# ============================================================================
+# 🎯 Reranker Configuration - COHERE
+# ============================================================================
+
+RERANKER_CONFIG = {
+    "enabled": True,
+    "model": "rerank-english-v2.0",
+    "api_key_env": "COHERE_API_KEY",
+    "top_k_final": 5,                   # Return top 5 after reranking
 }
 
 # ============================================================================
@@ -129,15 +151,17 @@ AGENT_CONFIG = {
 }
 
 # ============================================================================
-# 📊 RAG Configuration - OPTIMIZED
+# 📊 RAG Configuration - ENTERPRISE GRADE
 # ============================================================================
 
 RAG_CONFIG = {
-    "retrieval_method": "similarity",    # or "mmr" for diversity
-    "top_k": 7,                          # Retrieve 7 chunks
-    "score_threshold": 0.3,              # Minimum similarity
-    "rerank_enabled": False,             # Set True if reranker available
-    "context_window": 2000,              # Max context length
+    "retrieval_method": "similarity",    # Initial retrieval method
+    "top_k_retrieve": 10,                # Retrieve more for reranking
+    "score_threshold": 0.2,              # Lower for reranker
+    "rerank_enabled": True,              # Cohere reranking
+    "context_window": 3000,              # Larger context
+    "max_sources_returned": 5,           # Top 5 sources
+    "confidence_calibration": True,      # Better confidence scores
 }
 
 # ============================================================================

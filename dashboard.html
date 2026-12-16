@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CV Assistant Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            animation: slideDown 0.6s ease-out;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 1024px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .upload-area {
+            border: 2px dashed #667eea;
+            border-radius: 8px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9ff;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f1ff;
+        }
+
+        .upload-area p {
+            color: #666;
+            margin: 10px 0;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .upload-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            margin-top: 15px;
+            transition: transform 0.2s ease;
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .upload-btn:active {
+            transform: translateY(0);
+        }
+
+        .cv-info {
+            display: none;
+            gap: 15px;
+        }
+
+        .cv-info.show {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .info-item {
+            background: #f8f9ff;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .info-label {
+            font-size: 0.85em;
+            color: #999;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+
+        .info-value {
+            font-size: 1.1em;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .skills-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .skill-tag {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.9em;
+        }
+
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 500px;
+        }
+
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9ff;
+            border-radius: 8px;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .message.user {
+            text-align: right;
+        }
+
+        .message-text {
+            display: inline-block;
+            padding: 12px 15px;
+            border-radius: 8px;
+            max-width: 80%;
+            word-wrap: break-word;
+        }
+
+        .message.user .message-text {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .message.assistant .message-text {
+            background: #e0e0e0;
+            color: #333;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s ease;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .send-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: transform 0.2s ease;
+        }
+
+        .send-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .sources {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f0f7ff;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            display: none;
+        }
+
+        .sources.show {
+            display: block;
+        }
+
+        .sources h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .source-item {
+            padding: 8px 12px;
+            background: white;
+            border-radius: 4px;
+            margin: 5px 0;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .status {
+            padding: 10px 15px;
+            background: #fff3cd;
+            border-radius: 8px;
+            color: #856404;
+            margin: 10px 0;
+            display: none;
+        }
+
+        .status.show {
+            display: block;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #999;
+            padding: 40px 20px;
+        }
+
+        .empty-state p {
+            font-size: 1.1em;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📄 CV Assistant Dashboard</h1>
+            <p>Upload your resume and ask AI-powered questions about it</p>
+        </div>
+
+        <div class="dashboard">
+            <!-- Upload Section -->
+            <div class="card">
+                <h2>📤 Upload Resume</h2>
+                <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+                    <p>📁 Click to upload or drag & drop</p>
+                    <p style="font-size: 0.9em;">PDF, DOCX, or DOC</p>
+                    <button class="upload-btn">Choose File</button>
+                </div>
+                <input type="file" id="fileInput" accept=".pdf,.docx,.doc" onchange="handleFileUpload(event)">
+
+                <div class="status" id="status"></div>
+
+                <div class="cv-info" id="cvInfo">
+                    <div class="info-item">
+                        <div class="info-label">👤 Name</div>
+                        <div class="info-value" id="nameValue">John Doe</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">📧 Email</div>
+                        <div class="info-value" id="emailValue">john@example.com</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">📱 Phone</div>
+                        <div class="info-value" id="phoneValue">+1-555-123-4567</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">💼 Experience</div>
+                        <div class="info-value" id="experienceValue">7 Years</div>
+                    </div>
+                    <div class="info-item" style="grid-column: 1 / -1;">
+                        <div class="info-label">🛠️ Skills</div>
+                        <div class="skills-list" id="skillsList">
+                            <span class="skill-tag">Python</span>
+                            <span class="skill-tag">React</span>
+                            <span class="skill-tag">AWS</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="empty-state" id="emptyState">
+                    <p>👆 Upload your resume to get started</p>
+                    <p style="font-size: 0.9em;">We'll extract key information and analyze it</p>
+                </div>
+            </div>
+
+            <!-- Chat Section -->
+            <div class="card">
+                <h2>💬 Ask Questions</h2>
+                <div class="chat-container">
+                    <div class="messages" id="messages">
+                        <div class="message assistant">
+                            <div class="message-text">👋 Hello! Upload a resume and I'll help you ask questions about it.</div>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <input
+                            type="text"
+                            id="questionInput"
+                            placeholder="Ask a question about the resume..."
+                            onkeypress="if(event.key==='Enter') sendQuestion()"
+                            disabled
+                        >
+                        <button class="send-btn" onclick="sendQuestion()" id="sendBtn" disabled>Send</button>
+                    </div>
+                </div>
+
+                <div class="sources" id="sources">
+                    <h4>📚 Sources</h4>
+                    <div id="sourcesList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:5000/api';
+        let cvUploaded = false;
+        let currentCVData = null;
+
+        async function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const status = document.getElementById('status');
+            status.textContent = '⏳ Processing your resume...';
+            status.classList.add('show');
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch(`${API_URL}/upload`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(result.error || 'Upload failed');
+                }
+
+                currentCVData = result.data;
+                cvUploaded = true;
+                document.getElementById('cvInfo').classList.add('show');
+                document.getElementById('emptyState').style.display = 'none';
+                document.getElementById('questionInput').disabled = false;
+                document.getElementById('sendBtn').disabled = false;
+
+                updateCVInfo(result.data);
+
+                status.textContent = '✅ Resume processed successfully!';
+                setTimeout(() => {
+                    status.classList.remove('show');
+                }, 3000);
+            } catch (error) {
+                console.error('Upload error:', error);
+                console.error('Response status:', response?.status);
+                console.error('Response text:', response?.statusText);
+                status.textContent = `❌ Error: ${error.message}`;
+                setTimeout(() => {
+                    status.classList.remove('show');
+                }, 5000);
+            }
+        }
+
+        function updateCVInfo(data) {
+            document.getElementById('nameValue').textContent = `${data.first_name} ${data.last_name}`;
+            document.getElementById('emailValue').textContent = data.email || 'Not provided';
+            document.getElementById('phoneValue').textContent = data.phone || 'Not provided';
+
+            const skillsList = document.getElementById('skillsList');
+            skillsList.innerHTML = data.skills.length > 0
+                ? data.skills.map(s => `<span class="skill-tag">${s.name}</span>`).join('')
+                : '<span class="skill-tag" style="background: #ccc; color: #666;">No skills found</span>';
+        }
+
+        async function sendQuestion() {
+            if (!cvUploaded) return;
+
+            const input = document.getElementById('questionInput');
+            const question = input.value.trim();
+            if (!question) return;
+
+            const messages = document.getElementById('messages');
+
+            const userMsg = document.createElement('div');
+            userMsg.className = 'message user';
+            userMsg.innerHTML = `<div class="message-text">${escapeHtml(question)}</div>`;
+            messages.appendChild(userMsg);
+
+            input.value = '';
+            messages.scrollTop = messages.scrollHeight;
+
+            const sendBtn = document.getElementById('sendBtn');
+            sendBtn.disabled = true;
+            input.disabled = true;
+
+            try {
+                const response = await fetch(`${API_URL}/ask`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question })
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(result.error || 'Failed to answer question');
+                }
+
+                const assistantMsg = document.createElement('div');
+                assistantMsg.className = 'message assistant';
+                assistantMsg.innerHTML = `<div class="message-text">${escapeHtml(result.answer)}</div>`;
+                messages.appendChild(assistantMsg);
+
+                if (result.sources && result.sources.length > 0) {
+                    const sourcesEl = document.getElementById('sources');
+                    sourcesEl.classList.add('show');
+                    const sourcesList = document.getElementById('sourcesList');
+                    sourcesList.innerHTML = result.sources
+                        .map((s, i) => `<div class="source-item"><strong>[${i+1}]</strong> ${escapeHtml(s.text)}<br><span style="font-size: 0.85em; color: #999;">Confidence: ${s.confidence}%</span></div>`)
+                        .join('');
+                }
+
+                messages.scrollTop = messages.scrollHeight;
+            } catch (error) {
+                const errorMsg = document.createElement('div');
+                errorMsg.className = 'message assistant';
+                errorMsg.innerHTML = `<div class="message-text" style="background: #ffcccc; color: #cc0000;">❌ ${escapeHtml(error.message)}</div>`;
+                messages.appendChild(errorMsg);
+                console.error('Question error:', error);
+            } finally {
+                sendBtn.disabled = false;
+                input.disabled = false;
+                input.focus();
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
