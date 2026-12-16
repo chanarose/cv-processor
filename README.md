@@ -4,12 +4,10 @@ A production-grade AI system for resume analysis, structured data extraction, an
 
 ## Overview
 
-This system processes CVs through an intelligent pipeline combining multiple advanced techniques:
+This system processes CVs through an intelligent pipeline combining two main features:
 
 1. **Structured Data Extraction** - AI agent with 4 validation tools extracts key information with 95%+ accuracy
 2. **Semantic Q&A** - RAG system with multilingual E5 embeddings (384-dim, supports Hebrew & English)
-3. **Professional Critique** - AI-generated analysis with strengths, improvement areas, and career suggestions
-4. **Full Debug Visibility** - See every step of the pipeline with detailed logging and threshold analysis
 
 ## Key Features
 
@@ -20,75 +18,56 @@ This system processes CVs through an intelligent pipeline combining multiple adv
 - Pydantic-validated structured output
 
 ### Semantic Q&A with RAG
-- Section-aware intelligent chunking preserving document structure
-- BGE-Large-EN-v1.5 embeddings (1024 dimensions, state-of-the-art)
+- Paragraph-based intelligent chunking (400 chars, 80 char overlap)
+- Multilingual-E5-Small embeddings (384 dimensions, Hebrew + English)
 - Local FAISS vector store (no cloud dependency, full control)
-- Cohere reranking for 20-30% quality improvement
-- Confidence scoring and source attribution
-- Hallucination detection with grounding analysis
+- Hybrid search: Vector (70%) + BM25 (30%) for optimal retrieval
+- Direct source attribution
 
-### Smart Threshold System
-- Multi-factor decision engine for chunk inclusion
-- Considers: similarity score, rank position, section match, chunk quality
-- Confidence calibration (0-100%) for each decision
-- Adaptive thresholds for different query types
-- 5-category classification: exact match, highly relevant, relevant, marginal, noise
-
-### Production Features
-- Flask REST API with 5 endpoints
-- Interactive HTML dashboard with real-time extraction
-- Comprehensive debug logging (JSON format)
-- Error handling and graceful degradation
-- Automatic self-correction with feedback loops
-- Continuous learning from corrections
+### Hybrid Retrieval Strategy
+- Tier 1: Extracted data for direct queries (instant, <100ms)
+- Tier 2: RAG/FAISS for semantic queries (5-10s)
+- Smart fallback: Try direct first, use semantic as needed
+- Multi-language support (Hebrew & English)
 
 ## Technology Stack
 
-| Component | Technology | Rationale |
-|-----------|-----------|-----------|
-| **LLM** | Claude Opus 5.5 | Most capable model, best extraction quality |
-| **Embeddings** | Multilingual-E5-Small | 384-dimensional, supports Hebrew & English |
-| **Vector Store** | FAISS (IndexFlatIP) | Local processing, no cloud, cosine similarity |
-| **Validation** | Claude Haiku | 10x cheaper than Opus, accurate validation |
-| **Parsing** | PyPDF2 | PDF text extraction with Unicode support |
-| **Chunking** | Paragraph-based | Splits on double newlines, 400 chars with 80 overlap |
-| **Search** | Hybrid (Vector + BM25) | Combines semantic and lexical matching |
+| Component | Technology | Why |
+|-----------|-----------|-----|
+| **Extraction LLM** | Claude Opus 5.5 | 95%+ accuracy (prioritizes quality over speed) |
+| **Answer Generation** | Claude Opus 5.5 | Best reasoning for semantic answers |
+| **Embeddings** | Multilingual-E5-Small | 384-dim, multilingual (Hebrew + English) |
+| **Vector Store** | FAISS (IndexFlatIP) | Local, fast, cosine similarity |
+| **Search** | Hybrid (70% Vector + 30% BM25) | Semantic + keyword matching |
+| **Chunking** | Paragraph-based | Simple, robust, works with any format |
+| **Storage** | Local JSON + FAISS | No dependencies, full control |
 
 ## System Architecture
 
 ```
-Input (PDF/DOCX)
-    ↓
-Document Parsing
-    ↓
-AI Agent Extraction (Claude Opus 5.5)
-    ├─ Email & phone validation
-    ├─ Name normalization
-    ├─ Skill extraction & categorization
-    └─ 4 specialized validation tools
-    ↓
-Paragraph-based Chunking
-    ├─ Splits on double newlines (§ boundaries)
-    ├─ 400 characters per chunk, 80 char overlap
-    └─ Multilingual support (Hebrew & English)
-    ↓
-Multilingual-E5-Small Embeddings (384-dimensional)
-    ↓
-FAISS Vector Index (IndexFlatIP, cosine similarity)
-    ↓
-Query Processing
-    ├─ Hybrid search: Vector + BM25 retrieval
-    ├─ Smart threshold filtering
-    ├─ Multi-factor decision engine
-    └─ Automatic language detection
-    ↓
-Answer Generation
-    ├─ Claude Opus 5.5 generation
-    ├─ Hallucination detection (Claude Haiku)
-    ├─ Grounding verification
-    └─ Self-correction on failure
-    ↓
-Output (Structured + Confidence + Sources)
+INPUT
+├─ EXTRACTION TRACK          └─ RAG TRACK
+│                              │
+├─ Parse CV                    ├─ Parse CV
+├─ Claude Opus Agent          ├─ Paragraph-based chunking
+│  ├─ validate_email          ├─ E5-Small embeddings
+│  ├─ validate_phone          ├─ FAISS indexing
+│  ├─ validate_names          └─ Store: index.faiss + chunks.json
+│  └─ extract_skills          
+├─ Pydantic validation        QUERY PROCESSING
+└─ Output: JSON               │
+   {first_name, last_name,   ├─ Tier 1: Extracted data
+    email, phone, skills}        (direct queries, <100ms)
+                              │
+                              ├─ Tier 2: RAG fallback
+                              │  ├─ Embed question (E5)
+                              │  ├─ Hybrid search (70% vector + 30% BM25)
+                              │  ├─ Retrieve chunks
+                              │  └─ Claude generates answer
+                              │
+OUTPUT
+├─ Direct: Instant answers
+└─ Semantic: Sources + answers
 ```
 
 ## Installation
@@ -108,103 +87,29 @@ export COHERE_API_KEY="..."  # Optional for reranking
 
 ## Quick Start
 
-### Full Debug Demo
+### Interactive CLI
 ```bash
-python debug_demo.py
-# Shows: extraction, chunking, embedding, threshold analysis, Q&A
-# Output: debug_log.json with every step
+# Main interface
+python cv_assistant.py
+
+# Demo with sample CV
+python demo_shai.py
+
+# Programmatic interface
+python simple_qa.py
 ```
 
-### Flask API Server
+### Examples
 ```bash
-python -m src.api.app
-# Runs on http://localhost:5000
-# Dashboard at http://localhost:5000/dashboard.html
+# Example 1: Direct extraction + Q&A
+python simple_qa.py
+
+# Example 2: See embedding flow
+python explain_embedding_flow.py
+
+# Example 3: Why we need JSON
+python why_need_json.py
 ```
-
-### API Endpoints
-
-**POST /api/upload**
-```bash
-curl -X POST -F "file=@resume.pdf" http://localhost:5000/api/upload
-# Returns: Extracted CV data
-```
-
-**POST /api/ask**
-```bash
-curl -X POST -H "Content-Type: application/json" \
-  -d '{"question": "What is their recent job?"}' \
-  http://localhost:5000/api/ask
-# Returns: Answer with sources and confidence
-```
-
-**GET /api/cv**
-```bash
-curl http://localhost:5000/api/cv
-# Returns: Currently stored CV data
-```
-
-**DELETE /api/clear**
-```bash
-curl -X DELETE http://localhost:5000/api/clear
-# Clears vector store and stored CV
-```
-
-## Debug Features
-
-### Inspect Pipeline
-```bash
-# Full transparency mode
-python debug_demo.py
-
-# Output shows:
-# - Extraction with field-by-field validation
-# - Chunking statistics and sample chunks
-# - Embeddings shape and statistics
-# - Retrieval scores for top-5
-# - Threshold decisions for each chunk
-# - Reranking impact before/after
-# - Generated answer with grounding
-# - Hallucination analysis
-# - Quality scoring
-```
-
-### Smart Threshold Analysis
-```python
-from src.rag.smart_threshold import SmartThreshold
-
-decision = SmartThreshold.decide(
-    score=0.78,
-    rank=1,
-    section_match=True,
-    chunk_length=250,
-    query_specificity="high"
-)
-
-# Returns:
-# {
-#     "include": True,
-#     "confidence": 0.85,
-#     "include_reason": "High confidence (> 75%)",
-#     "factors": {
-#         "similarity": 0.78,
-#         "position": 0.95,
-#         "section_match": True,
-#         "chunk_length": 250,
-#         "final_confidence": 0.85
-#     }
-# }
-```
-
-### Threshold Categories
-
-| Score Range | Category | Decision | Quality |
-|------------|----------|----------|---------|
-| 0.90+ | EXACT_MATCH | ✓ Always include | High precision |
-| 0.75-0.90 | HIGHLY_RELEVANT | ✓ Include | Very good |
-| 0.60-0.75 | RELEVANT | ✓ Include | Good |
-| 0.45-0.60 | MARGINAL | ? Context-dependent | Use with caution |
-| <0.45 | NOISE | ✗ Exclude | Low relevance |
 
 ## Configuration
 
@@ -270,76 +175,58 @@ CHUNK_OVERLAP = 80  # characters
 cv-processor/
 ├── src/
 │   ├── agent/
-│   │   └── extraction_agent.py          # AI agent with 4 validation tools
+│   │   └── extraction_agent.py           # AI agent with 4 validation tools
 │   ├── rag/
-│   │   ├── query_engine.py              # RAG core with grounding
-│   │   ├── debug_query_engine.py        # Debug version with full logging
-│   │   ├── vector_store.py              # FAISS wrapper
-│   │   ├── smart_threshold.py           # Multi-factor threshold system
-│   │   ├── reranker.py                  # Cohere reranking
-│   │   └── advanced_chunker.py          # Section-aware chunking
-│   ├── api/
-│   │   ├── app.py                       # Flask REST API
-│   │   └── dashboard.html               # Interactive web UI
-│   ├── utils/
-│   │   ├── config.py                    # Central configuration
-│   │   ├── data_models.py               # Pydantic models
-│   │   ├── debug_logger.py              # Pipeline tracing
-│   │   ├── judge.py                     # Claude Haiku validator
-│   │   ├── hallucination_detector.py    # Grounding verification
-│   │   ├── threshold_analyzer.py        # Threshold utilities
-│   │   └── feedback_loop.py             # Continuous improvement
+│   │   ├── vector_store.py              # FAISS wrapper + chunking
+│   │   ├── multilingual_embedder.py     # E5-Small embeddings
+│   │   ├── query_logic.py               # Hybrid retrieval logic
+│   │   ├── hybrid_retriever.py          # Vector + BM25 search
+│   │   └── smart_threshold.py           # Chunk filtering
 │   └── utils/
-│       └── document_loader.py           # PDF/DOCX parsing
-├── debug_demo.py                        # Full pipeline demo
-├── test_*.py                            # Unit tests
+│       ├── data_models.py               # Pydantic models
+│       └── debug_logger.py              # Pipeline tracing
+├── cv_assistant.py                      # Interactive CLI
+├── demo_shai.py                         # Demo with sample CV
+├── simple_qa.py                         # Programmatic interface
 ├── requirements.txt
 ├── .env                                 # API keys (git-ignored)
 ├── .gitignore
-├── LICENSE (MIT)
 └── README.md
 ```
-
-## Documentation
-
-The `docs/` directory contains:
-- **PIPELINE_ARCHITECTURE.md** - Detailed data flow, models, performance metrics
-- **CHUNKING_PROCESS.md** - How documents are split and stored
-- **API_REFERENCE.md** - Complete endpoint documentation
 
 ## Example: End-to-End Q&A
 
 ```python
 from src.rag.vector_store import VectorStore
-from src.rag.debug_query_engine import DebugCVQueryEngine
+from src.rag.query_logic import QueryLogic
+from src.agent.extraction_agent import extract_cv_data
 
-# Load CV
+# Load & extract CV
+cv_text = open("resume.txt").read()
+extraction = extract_cv_data(cv_text)
+
+# Index for RAG
 vector_store = VectorStore()
-vector_store.add_cv(open("resume.pdf").read())
+vector_store.add_cv(cv_text)
 
-# Ask question with full debug
-engine = DebugCVQueryEngine(vector_store, debug=True)
-result = engine.answer_question_with_full_debug(
-    "What is their most recent job?"
-)
+# Hybrid retrieval (Tier 1 + Tier 2)
+query_logic = QueryLogic(vector_store, extraction.data.model_dump())
 
-# Result structure:
-{
-    "question": "What is their most recent job?",
-    "answer": "Their most recent job is Data Scientist at Taliaz Health...",
-    "sources": [
-        {
-            "rank": 1,
-            "text": "[Experience] Data Scientist - Taliaz Health...",
-            "score": 0.92,
-            "confidence": 92.0
-        }
-    ],
-    "quality_score": 95,
-    "grounding_percentage": 98,
-    "has_hallucinations": False,
-    "validation_confidence": 100
-}
+# Ask question
+result = query_logic.answer("What skills does he have?")
+# Result:
+# {
+#     "answer": "Python, SQL, AWS, TensorFlow",
+#     "sources": [{"type": "extracted_data"}]  # Instant from Tier 1!
+# }
+
+# Ask semantic question
+result = query_logic.answer("Tell me about their job")
+# Result:
+# {
+#     "answer": "Senior Data Scientist at AI Corp 2022-Present...",
+#     "sources": [{"rank": 1, "text": "...", "score": 0.92}]  # From RAG/Tier 2
+# }
 ```
 
 ## Why This Architecture
@@ -352,38 +239,17 @@ result = engine.answer_question_with_full_debug(
 6. **Smart Thresholds** - Multi-factor decisions reduce noise and improve relevance
 7. **Direct Answers** - Concise, focused responses without unnecessary fluff
 
-## Development
+## Running the System
 
 ```bash
-# Run tests
-python test_extraction.py
-python test_chunking_headers.py
-python test_api.py
+# Interactive CLI
+python cv_assistant.py
 
-# Debug specific component
-python -c "from src.rag.vector_store import VectorStore; vs = VectorStore(); vs.add_cv(...)"
+# Demo
+python demo_shai.py
 
-# Check configuration
-python -c "from src.utils.config import *; print('Config loaded')"
-```
-
-## Deployment
-
-### Docker
-```bash
-docker build -t cv-processor .
-docker run -e ANTHROPIC_API_KEY="..." -p 5000:5000 cv-processor
-```
-
-### Render/Railway/Fly
-1. Push to GitHub
-2. Connect to deployment platform
-3. Set `ANTHROPIC_API_KEY` environment variable
-4. Deploy!
-
-### Local Server
-```bash
-python -m src.api.app --port 8080
+# Programmatic
+python simple_qa.py
 ```
 
 ## License
