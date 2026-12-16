@@ -100,13 +100,17 @@ def generate_critique():
     try:
         from anthropic import Anthropic
 
+        email_info = st.session_state.cv_data.email if st.session_state.cv_data.email else "Not provided"
+        phone_info = st.session_state.cv_data.phone if st.session_state.cv_data.phone else "Not provided"
+        skills_info = ', '.join([s.name for s in st.session_state.cv_data.skills]) if st.session_state.cv_data.skills else "None found"
+
         critique_prompt = f"""
 Analyze the following resume information and provide a professional, structured critique:
 
 Name: {st.session_state.cv_data.first_name} {st.session_state.cv_data.last_name}
-Email: {st.session_state.cv_data.email}
-Phone: {st.session_state.cv_data.phone}
-Skills: {', '.join([s.name for s in st.session_state.cv_data.skills])}
+Email: {email_info}
+Phone: {phone_info}
+Skills: {skills_info}
 
 CV Full Text:
 {st.session_state.cv_text[:5000]}
@@ -207,16 +211,21 @@ with tab1:
 
                 with col1:
                     st.metric("Name", f"{st.session_state.cv_data.first_name} {st.session_state.cv_data.last_name}")
-                    st.metric("Email", st.session_state.cv_data.email)
+                    email_display = st.session_state.cv_data.email if st.session_state.cv_data.email else "❌ Not provided"
+                    st.metric("Email", email_display)
 
                 with col2:
-                    st.metric("Phone", st.session_state.cv_data.phone)
+                    phone_display = st.session_state.cv_data.phone if st.session_state.cv_data.phone else "❌ Not provided"
+                    st.metric("Phone", phone_display)
                     st.metric("Skills", len(st.session_state.cv_data.skills))
 
                 # Show skills
                 st.markdown("### Technologies Found")
-                skills_text = ", ".join([s.name for s in st.session_state.cv_data.skills])
-                st.info(f"🛠️ {skills_text}")
+                if st.session_state.cv_data.skills:
+                    skills_text = ", ".join([s.name for s in st.session_state.cv_data.skills])
+                    st.info(f"🛠️ {skills_text}")
+                else:
+                    st.warning("⚠️ No technologies found in resume")
 
                 # Show vector store info
                 st.markdown("### Vector Store")

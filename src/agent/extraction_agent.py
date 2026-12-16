@@ -128,25 +128,46 @@ def extract_cv_data(cv_text: str) -> ExtractionResult:
         {
             "role": "user",
             "content": f"""Extract the following information from the CV and use the validation tools:
+
 1. First name and last name (use validate_names tool)
+   - REQUIRED: Must extract at least first name
+   - If not found: Use "Unknown" as fallback
+
 2. Email address (use validate_email tool)
+   - OPTIONAL: If not found in CV, use null
+   - If multiple emails found, use primary work email
+   - If invalid format, use null
+
 3. Phone number (use validate_phone tool)
+   - OPTIONAL: If not found in CV, use null
+   - If multiple numbers found, use primary business number
+   - If invalid format, use null
+
 4. Core technologies/skills (use extract_skills tool)
+   - OPTIONAL: If none found, use empty array []
+   - Extract all mentioned technologies
 
 CV Text:
 {cv_text}
 
 After using the tools, provide the final extracted data in this JSON format:
 {{
-    "first_name": "...",
-    "last_name": "...",
-    "email": "...",
-    "phone": "...",
+    "first_name": "..." or "Unknown",
+    "last_name": "..." or "Unknown",
+    "email": "valid-email@example.com" or null,
+    "phone": "+1234567890" or null,
     "skills": [
-        {{"name": "...", "proficiency": "..."}},
+        {{"name": "Python", "proficiency": "Expert"}},
         ...
-    ]
-}}"""
+    ] or [],
+    "extraction_confidence": 0.0-1.0,
+    "missing_fields": ["email", "phone"] or []
+}}
+
+IMPORTANT:
+- If ANY field is missing, do NOT fail - provide null or empty
+- Always extract at least first_name or use "Unknown"
+- Return valid JSON regardless of missing data"""
         }
     ]
 
@@ -189,6 +210,10 @@ After using the tools, provide the final extracted data in this JSON format:
                 if json_match:
                     json_str = json_match.group()
                     cv_data_dict = json.loads(json_str)
+
+                    # Handle missing fields with defaults
+                    cv_data_dict = handle_missing_fields(cv_data_dict)
+
                     cv_data = CVData(**cv_data_dict)
                     return ExtractionResult(
                         success=True,
@@ -197,6 +222,8 @@ After using the tools, provide the final extracted data in this JSON format:
                     )
             except (json.JSONDecodeError, ValueError) as e:
                 errors.append(f"Parsing error: {str(e)}")
+            except TypeError as e:
+                errors.append(f"Validation error: Missing required field - {str(e)}")
 
             break
 
@@ -205,3 +232,56 @@ After using the tools, provide the final extracted data in this JSON format:
         errors=errors or ["Failed to extract CV data"],
         raw_text=cv_text
     )
+
+
+def handle_missing_fields(cv_data_dict: dict) -> dict:
+    """Handle missing or invalid fields with sensible defaults."""
+
+    # First name (required, use "Unknown" if missing)
+    if not cv_data_dict.get("first_name") or cv_data_dict.get("first_name") in ["null", None]:
+        cv_data_dict["first_name"] = "Unknown"
+
+    # Last name (optional, use "Unknown" if missing)
+    if not cv_data_dict.get("last_name") or cv_data_dict.get("last_name") in ["null", None]:
+        cv_data_dict["last_name"] = "Unknown"
+
+    # Email (optional, use empty string if missing/invalid)
+    email = str(cv_data_dict.get("email", "")).strip()
+    if email == "null" or not email or not is_valid_email(email):
+        cv_data_dict["email"] = ""
+
+    # Phone (optional, use empty string if missing/invalid)
+    phone = str(cv_data_dict.get("phone", "")).strip()
+    if phone == "null" or not phone or not is_valid_phone(phone):
+        cv_data_dict["phone"] = ""
+
+    # Skills (optional, use empty list if missing)
+    skills = cv_data_dict.get("skills", [])
+    if not skills or skills == "null" or skills is None:
+        cv_data_dict["skills"] = []
+    elif isinstance(skills, list):
+        cv_data_dict["skills"] = [
+            {"name": str(s.get("name", "")).strip(), "proficiency": s.get("proficiency")}
+            for s in skills
+            if isinstance(s, dict) and s.get("name")
+        ]
+    else:
+        cv_data_dict["skills"] = []
+
+    return cv_data_dict
+
+
+def is_valid_email(email: str) -> bool:
+    """Check if email format is valid."""
+    if not email:
+        return False
+    email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+    return bool(re.match(email_pattern, email.lower()))
+
+
+def is_valid_phone(phone: str) -> bool:
+    """Check if phone format is valid."""
+    if not phone:
+        return False
+    phone_clean = re.sub(r'[^\d+]', '', phone)
+    return len(phone_clean) >= 10

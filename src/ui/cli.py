@@ -54,11 +54,15 @@ def extract_mode(cv_file):
         print("Extracted Data:")
         print("-" * 40)
         print(f"Name: {cv_data.first_name} {cv_data.last_name}")
-        print(f"Email: {cv_data.email}")
-        print(f"Phone: {cv_data.phone}")
+        print(f"Email: {cv_data.email if cv_data.email else '❌ Not found'}")
+        print(f"Phone: {cv_data.phone if cv_data.phone else '❌ Not found'}")
         print(f"Skills: {len(cv_data.skills)}")
-        for skill in cv_data.skills:
-            print(f"  - {skill.name}")
+        if cv_data.skills:
+            for skill in cv_data.skills:
+                proficiency = f" ({skill.proficiency})" if skill.proficiency else ""
+                print(f"  - {skill.name}{proficiency}")
+        else:
+            print("  ❌ No skills found")
         print("-" * 40)
 
         output_file = Path(cv_file).stem + "_extracted.json"

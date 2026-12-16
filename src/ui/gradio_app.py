@@ -46,6 +46,10 @@ def process_and_index_resume(file) -> Tuple[str, bool]:
         cv_state["query_engine"] = CVQueryEngine(cv_state["vector_store"])
 
         # Format success message
+        email_display = result.data.email if result.data.email else "❌ Not provided"
+        phone_display = result.data.phone if result.data.phone else "❌ Not provided"
+        skills_display = f"{len(result.data.skills)} technologies" if result.data.skills else "❌ None found"
+
         message = f"""
 ✅ **Resume Processed Successfully!**
 
@@ -54,9 +58,9 @@ def process_and_index_resume(file) -> Tuple[str, bool]:
 
 **Extracted Information:**
 - 👤 Name: {result.data.first_name} {result.data.last_name}
-- 📧 Email: {result.data.email}
-- 📱 Phone: {result.data.phone}
-- 🛠️ Skills: {len(result.data.skills)} technologies
+- 📧 Email: {email_display}
+- 📱 Phone: {phone_display}
+- 🛠️ Skills: {skills_display}
 
 **Vector Store Created:**
 - Chunks: 15-20 (depending on content)
@@ -64,6 +68,8 @@ def process_and_index_resume(file) -> Tuple[str, bool]:
 - Storage: Ready for Q&A queries
 
 You can now ask questions or get a professional critique!
+
+**Note:** ❌ marks indicate optional information not found in the CV.
 """
         return message, True
 
@@ -103,13 +109,17 @@ def generate_critique() -> str:
         return "❌ Please upload and index a resume first!"
 
     try:
+        email_info = cv_state['cv_data'].email if cv_state['cv_data'].email else "Not provided"
+        phone_info = cv_state['cv_data'].phone if cv_state['cv_data'].phone else "Not provided"
+        skills_info = ', '.join([s.name for s in cv_state['cv_data'].skills]) if cv_state['cv_data'].skills else "None found"
+
         critique_prompt = f"""
 Analyze the following resume information and provide a professional, structured critique:
 
 Name: {cv_state['cv_data'].first_name} {cv_state['cv_data'].last_name}
-Email: {cv_state['cv_data'].email}
-Phone: {cv_state['cv_data'].phone}
-Skills: {', '.join([s.name for s in cv_state['cv_data'].skills])}
+Email: {email_info}
+Phone: {phone_info}
+Skills: {skills_info}
 
 CV Full Text:
 {cv_state['cv_text'][:5000]}  # First 5000 chars
