@@ -61,34 +61,45 @@ class VectorStore:
 
         return sections
 
-    def chunk_text(self, text: str, chunk_size: int = 500, overlap: int = 100) -> List[str]:
-        """Split text into overlapping chunks with section headers.
-
-        Each chunk is prefixed with [Section Name] to preserve context.
+    def chunk_text(self, text: str, chunk_size: int = 400, overlap: int = 80) -> List[str]:
+        """Split text into overlapping chunks.
+        Simple sentence-aware chunking that works with any text format.
         """
-        sections = self._extract_sections(text)
-        chunks_with_headers = []
+        # Simple chunking: split by sentences/lines first
+        paragraphs = text.split('\n\n')
+        chunks = []
 
-        for section_name, section_content in sections.items():
-            if not section_content.strip():
+        current_chunk = ""
+        for para in paragraphs:
+            if not para.strip():
                 continue
 
+            # If adding this paragraph would exceed chunk_size, save current chunk
+            if current_chunk and len(current_chunk) + len(para) > chunk_size:
+                if current_chunk.strip():
+                    chunks.append(current_chunk.strip())
+                current_chunk = para
+            else:
+                if current_chunk:
+                    current_chunk += "\n\n" + para
+                else:
+                    current_chunk = para
+
+        # Add final chunk
+        if current_chunk.strip():
+            chunks.append(current_chunk.strip())
+
+        # If no chunks from paragraph method, do character-based chunking
+        if not chunks:
             start = 0
-            section_text = section_content.strip()
-
-            while start < len(section_text):
-                end = min(start + chunk_size, len(section_text))
-                chunk = section_text[start:end]
-
-                if chunk.strip():
-                    chunk_with_header = f"[{section_name}]\n{chunk}"
-                    chunks_with_headers.append(chunk_with_header)
-
+            while start < len(text):
+                end = min(start + chunk_size, len(text))
+                chunk = text[start:end].strip()
+                if chunk:
+                    chunks.append(chunk)
                 start = end - overlap
-                if start >= len(section_text) - overlap:
-                    break
 
-        return chunks_with_headers if chunks_with_headers else [f"[General]\n{text}"]
+        return chunks if chunks else [text]
 
     def add_cv(self, cv_text: str, cv_id: str = "cv_1") -> None:
         """Add CV to vector store with multilingual embeddings."""
