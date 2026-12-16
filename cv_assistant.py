@@ -56,10 +56,26 @@ def main():
         cv_text = "\n".join(lines)
 
     elif choice == "2":
-        filepath = input("Enter file path: ").strip()
+        filepath = input("Enter file path (txt or pdf): ").strip()
         try:
-            with open(filepath, 'r', encoding='utf-8') as f:
-                cv_text = f.read()
+            if filepath.lower().endswith('.pdf'):
+                # Extract text from PDF
+                try:
+                    from PyPDF2 import PdfReader
+                except ImportError:
+                    print("Installing PyPDF2...")
+                    import subprocess
+                    subprocess.check_call([sys.executable, "-m", "pip", "install", "PyPDF2", "-q"])
+                    from PyPDF2 import PdfReader
+
+                reader = PdfReader(filepath)
+                cv_text = ""
+                for page in reader.pages:
+                    cv_text += page.extract_text() + "\n"
+            else:
+                # Read as text file
+                with open(filepath, 'r', encoding='utf-8') as f:
+                    cv_text = f.read()
         except Exception as e:
             print(f"Error: Could not read file: {e}")
             return

@@ -1,6 +1,7 @@
 anthropic>=0.42.0
 python-docx>=0.8.11
 pypdf>=4.0.0
+PyPDF2>=3.0.0
 sentence-transformers>=2.2.2
 faiss-cpu>=1.7.4
 intfloat-multilingual-e5>=0.0.1
