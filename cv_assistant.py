@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""
+CV Assistant - Main Interface
+Hebrew greeting, English CV upload and Q&A
+"""
+
+import sys
+sys.path.insert(0, 'src')
+
+from rag.vector_store import VectorStore
+from rag.query_logic import QueryLogic
+
+
+def main():
+    """Main CV Assistant Interface"""
+
+    # Hebrew greeting
+    print("""
+╔════════════════════════════════════════════════════════════════╗
+║                           היי! 👋                              ║
+║                    ברוכה הבאה ל-CV Assistant                   ║
+╚════════════════════════════════════════════════════════════════╝
+    """)
+
+    # English instructions
+    print("""
+╔════════════════════════════════════════════════════════════════╗
+║                     CV ASSISTANT - MAIN MENU                   ║
+╚════════════════════════════════════════════════════════════════╝
+    """)
+
+    # Step 1: Get CV
+    print("\n📄 STEP 1: Upload Resume")
+    print("-" * 60)
+    print("Please provide your resume/CV in English.\n")
+
+    print("Options:")
+    print("  1. Paste resume text directly")
+    print("  2. Load from file (txt or pdf)\n")
+
+    choice = input("Enter choice (1 or 2): ").strip()
+
+    cv_text = None
+
+    if choice == "1":
+        print("\nPaste your resume (press Enter twice when done):\n")
+        lines = []
+        empty_count = 0
+        while empty_count < 2:
+            line = input()
+            if line == "":
+                empty_count += 1
+            else:
+                empty_count = 0
+                lines.append(line)
+        cv_text = "\n".join(lines)
+
+    elif choice == "2":
+        filepath = input("Enter file path: ").strip()
+        try:
+            with open(filepath, 'r', encoding='utf-8') as f:
+                cv_text = f.read()
+        except Exception as e:
+            print(f"Error: Could not read file: {e}")
+            return
+
+    else:
+        print("Invalid choice. Exiting.")
+        return
+
+    if not cv_text or len(cv_text.strip()) < 20:
+        print("Error: Resume is empty or too short.")
+        return
+
+    # Step 2: Index CV
+    print("\n" + "="*60)
+    print("📊 STEP 2: Processing Resume")
+    print("="*60)
+
+    try:
+        vector_store = VectorStore()
+        vector_store.add_cv(cv_text)
+        print(f"✓ Resume indexed successfully!")
+        print(f"  - Total chunks: {len(vector_store.chunks)}")
+        print(f"  - Embedding model: multilingual-e5-small")
+        print(f"  - Supports: English & Hebrew questions")
+    except Exception as e:
+        print(f"Error: Failed to index CV: {e}")
+        return
+
+    # Step 3: Q&A Loop
+    print("\n" + "="*60)
+    print("💬 STEP 3: Ask Questions")
+    print("="*60)
+
+    query_logic = QueryLogic(vector_store)
+
+    print("\nYou can now ask questions about the resume.")
+    print("Type 'quit' or 'exit' to end.\n")
+
+    while True:
+        question = input("What would you like to know? > ").strip()
+
+        if question.lower() in ['quit', 'exit', 'q']:
+            print("\n👋 Thank you for using CV Assistant. Goodbye!")
+            break
+
+        if not question:
+            print("Please enter a question.\n")
+            continue
+
+        print("\n🔍 Searching CV...\n")
+
+        try:
+            result = query_logic.answer(question)
+
+            # Display answer
+            print("📌 ANSWER:")
+            print("-" * 60)
+            print(result['answer'])
+            print()
+
+            # Display confidence and sources
+            print("📊 DETAILS:")
+            print(f"  Confidence: {result['confidence']:.1%}")
+            print(f"  Sources: {len(result['sources'])} chunk(s) used")
+
+            if result['sources']:
+                print(f"\n  Top source (Score: {result['sources'][0]['score']:.3f}):")
+                print(f"  {result['sources'][0]['text'][:120]}...\n")
+
+        except Exception as e:
+            print(f"Error: {e}\n")
+
+        print("-" * 60 + "\n")
+
+
+if __name__ == "__main__":
+    main()
