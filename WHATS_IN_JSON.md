@@ -54,11 +54,13 @@ cv_store/
   {
     "cv_id": "cv_1",
     "chunk_id": 0,
+    "section": "PROFESSIONAL EXPERIENCE",
     "text": "chunk text here"
   },
   {
     "cv_id": "cv_1",
     "chunk_id": 1,
+    "section": "EDUCATION",
     "text": "another chunk text"
   }
 ]
@@ -86,12 +88,14 @@ cv_store/
 - כל object = chunk עם metadata
 - `cv_id`: איזה CV זה משתייך אליו (רומז לעתיד - multi-CV support)
 - `chunk_id`: מספר הchunk (0, 1, 2...)
+- `section`: ✅ איזה section הchunk שייך אליו
 - `text`: הטקסט המקורי
 
 **למה צריך?**
 - להעקוב אחר קשרים בין chunks
 - רומז לעתיד - אם יהיו הרבה CVs, אנחנו יכולים לשמור אותם כולם
 - Audit trail - לדעת מאיפה כל chunk בא
+- Section context - לדעת באיזה חלק CV הוא מופיע
 
 ---
 
@@ -131,7 +135,7 @@ index.faiss = Binary representation of:
 | קובץ | מה בו | Why | Readable? |
 |------|-------|-----|-----------|
 | **chunks.json** | ✓ Original text chunks | Retrieve & display | ✓ Yes |
-| **metadata.json** | ✓ Chunk IDs + metadata | Track relationships | ✓ Yes |
+| **metadata.json** | ✓ Chunk IDs + section + metadata | Track relationships & context | ✓ Yes |
 | **index.faiss** | ✗ Vectors (384-dim) | Fast search | ✗ Binary |
 
 ---
