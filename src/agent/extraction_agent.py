@@ -127,25 +127,41 @@ def extract_cv_data(cv_text: str) -> ExtractionResult:
     messages = [
         {
             "role": "user",
-            "content": f"""Extract the following information from the CV and use the validation tools:
+            "content": f"""Extract the following information from the CV. Search THOROUGHLY in ALL sections.
+
+⚠️ IMPORTANT: Information may appear in DIFFERENT sections than expected!
+- Email might be in: Contact Info, Personal Info, header, footer, conclusion
+- Phone might be in: Contact Info, any section
+- Skills might be scattered: Skills section, Job descriptions, Projects
+- Names might be in: Header, Objective, Name section, any location
+
+🔍 SEARCH RULES:
+- Look for email patterns ANYWHERE: xxx@xxx.xxx format
+- Look for phone patterns ANYWHERE: +1-234-567-8900, (555) 123-4567
+- Extract names from: Header, Objective, any section with "Name:"
+- Extract technologies from: ENTIRE document, all sections
 
 1. First name and last name (use validate_names tool)
    - REQUIRED: Must extract at least first name
+   - Search in: Header, name section, objective, any section
    - If not found: Use "Unknown" as fallback
 
 2. Email address (use validate_email tool)
    - OPTIONAL: If not found in CV, use null
-   - If multiple emails found, use primary work email
-   - If invalid format, use null
+   - Search EVERYWHERE: ALL sections, header, footer
+   - If multiple emails found: Use work/primary email
+   - If invalid format: use null
 
 3. Phone number (use validate_phone tool)
    - OPTIONAL: If not found in CV, use null
-   - If multiple numbers found, use primary business number
-   - If invalid format, use null
+   - Search EVERYWHERE: ALL sections, header, footer
+   - If multiple numbers: Use primary business number
+   - If invalid format: use null
 
 4. Core technologies/skills (use extract_skills tool)
    - OPTIONAL: If none found, use empty array []
-   - Extract all mentioned technologies
+   - Search ENTIRE document, not just skills section
+   - Extract from: Job descriptions, project details, tools mentioned
 
 CV Text:
 {cv_text}
@@ -164,10 +180,11 @@ After using the tools, provide the final extracted data in this JSON format:
     "missing_fields": ["email", "phone"] or []
 }}
 
-IMPORTANT:
+RULES:
 - If ANY field is missing, do NOT fail - provide null or empty
 - Always extract at least first_name or use "Unknown"
-- Return valid JSON regardless of missing data"""
+- Return valid JSON regardless of missing data
+- Search thoroughly in ALL sections before returning null"""
         }
     ]
 
