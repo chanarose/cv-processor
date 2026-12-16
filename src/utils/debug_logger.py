@@ -187,6 +187,30 @@ class PipelineTracer:
             "word_count": len(answer.split())
         })
 
+    def trace_hybrid_search(self, query: str, bm25_results: List[tuple], vector_results: List[tuple], combined_results: List[tuple]):
+        """Trace hybrid search results."""
+        if not self.debug:
+            return
+
+        self.logger.log_step("HYBRID_SEARCH", {
+            "query": query,
+            "bm25_count": len(bm25_results),
+            "vector_count": len(vector_results),
+            "combined_count": len(combined_results),
+            "bm25_top_5": [
+                {"rank": i+1, "score": float(s)}
+                for i, (_, s) in enumerate(bm25_results[:5])
+            ],
+            "vector_top_5": [
+                {"rank": i+1, "score": float(s)}
+                for i, (_, s) in enumerate(vector_results[:5])
+            ],
+            "combined_top_5": [
+                {"rank": i+1, "score": float(s), "sources": meta.get("sources")}
+                for i, (_, s, meta) in enumerate(combined_results[:5])
+            ]
+        })
+
     def trace_threshold_decisions(self, all_chunks: List[tuple], decisions: List[Dict]):
         """Trace Smart Threshold decisions for each chunk."""
         if not self.debug:

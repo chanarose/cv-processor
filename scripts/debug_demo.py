@@ -6,10 +6,11 @@ import sys
 sys.path.insert(0, 'src')
 
 from rag.vector_store import VectorStore
-from rag.debug_query_engine import DebugCVQueryEngine
+from rag.debug_query_engine import DebugCVQueryEngine, answer_with_hybrid
 from agent.extraction_agent import extract_cv_data
 from utils.debug_logger import PipelineTracer
 from rag.smart_threshold import SmartThreshold
+from rag.hybrid_retriever import HybridRetriever
 import json
 
 # Chana's CV text
@@ -145,10 +146,36 @@ def demo_threshold_analysis():
         print(f"       Reason: {decision['include_reason']}")
         print()
 
-def demo_query(vector_store):
-    """Demo 3: Full RAG with detailed logging."""
+def demo_hybrid_search(vector_store):
+    """Demo 3: Hybrid Search (BM25 + Vector)."""
     print("\n" + "="*80)
-    print("DEMO 3: FULL RAG PIPELINE WITH Q&A")
+    print("DEMO 3: HYBRID SEARCH - BM25 + VECTOR COMBINED")
+    print("="*80)
+
+    # Show hybrid strategy guide
+    retriever = HybridRetriever(chunks=vector_store.chunks)
+    retriever.print_strategy_guide()
+
+    # Test hybrid search with different alpha values
+    test_query = "What programming languages and AI tools does Chana use?"
+
+    print(f"\n{'='*80}")
+    print(f"TEST QUERY: {test_query}")
+    print(f"{'='*80}")
+
+    alphas = [0.3, 0.5, 0.7]  # Different weighting strategies
+
+    for alpha in alphas:
+        print(f"\n{'#'*80}")
+        print(f"ALPHA = {alpha} ({'BM25-Heavy' if alpha < 0.5 else 'Vector-Heavy' if alpha > 0.5 else 'Balanced'})")
+        print(f"{'#'*80}")
+
+        result = answer_with_hybrid(vector_store, test_query, alpha=alpha)
+
+def demo_query(vector_store):
+    """Demo 4: Full RAG with detailed logging."""
+    print("\n" + "="*80)
+    print("DEMO 4: VECTOR SEARCH + SMART THRESHOLD")
     print("="*80)
 
     # Create debug engine
@@ -217,7 +244,10 @@ if __name__ == "__main__":
     # Demo 2.5: Threshold Analysis
     demo_threshold_analysis()
 
-    # Demo 3: Full RAG with questions
+    # Demo 3: Hybrid Search (BM25 + Vector)
+    demo_hybrid_search(vector_store)
+
+    # Demo 4: Full RAG with questions
     results = demo_query(vector_store)
 
     # Analysis
