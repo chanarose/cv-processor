@@ -1,9 +1,13 @@
 """
 Query Logic - Simple interface for question answering
 Takes a question (Hebrew or English) and returns grounded answer based on CV
+
+Hybrid retrieval:
+- Tier 1: Extracted data (direct contact/skills queries)
+- Tier 2: RAG/FAISS (semantic/context queries)
 """
 
-from typing import List, Tuple, Dict
+from typing import List, Tuple, Dict, Optional
 from rag.vector_store import VectorStore
 from anthropic import Anthropic
 from dotenv import load_dotenv
@@ -12,17 +16,59 @@ load_dotenv()
 
 
 class QueryLogic:
-    """Answer questions about CV using retrieval and LLM"""
+    """Answer questions about CV using hybrid retrieval and LLM"""
 
-    def __init__(self, vector_store: VectorStore):
+    def __init__(self, vector_store: VectorStore, extracted_data: Optional[Dict] = None):
         """
-        Initialize with indexed CV.
+        Initialize with indexed CV and optional extracted data.
 
         Args:
             vector_store: VectorStore with CV already indexed
+            extracted_data: Optional extracted CVData (for direct queries)
         """
         self.vector_store = vector_store
+        self.extracted_data = extracted_data
         self.client = Anthropic()
+
+    def _try_extracted_data_answer(self, question: str) -> Optional[str]:
+        """
+        Tier 1: Try to answer from extracted structured data (direct queries).
+        Returns answer if found, None if question requires RAG.
+        """
+        if not self.extracted_data:
+            return None
+
+        question_lower = question.lower()
+        is_hebrew = self._is_hebrew(question)
+
+        # Check for email query
+        if any(word in question_lower for word in ["email", "אימייל", "כתובת אימייל"]):
+            if self.extracted_data.get("email"):
+                return self.extracted_data["email"]
+
+        # Check for phone query
+        if any(word in question_lower for word in ["phone", "טלפון", "מספר טלפון", "פון"]):
+            if self.extracted_data.get("phone"):
+                return self.extracted_data["phone"]
+
+        # Check for name query
+        if any(word in question_lower for word in ["name", "שם", "who is", "מי"]):
+            first = self.extracted_data.get("first_name", "")
+            last = self.extracted_data.get("last_name", "")
+            if first or last:
+                return f"{first} {last}".strip()
+
+        # Check for skills query
+        if any(word in question_lower for word in ["skill", "כישור", "technology", "tools", "programming"]):
+            skills = self.extracted_data.get("skills", [])
+            if skills:
+                skill_names = [s.get("name") if isinstance(s, dict) else str(s) for s in skills]
+                if is_hebrew:
+                    return f"כישורים: {', '.join(skill_names)}"
+                else:
+                    return f"Skills: {', '.join(skill_names)}"
+
+        return None
 
     def answer(
         self,
@@ -30,7 +76,10 @@ class QueryLogic:
         language: str = "auto"
     ) -> Dict:
         """
-        Answer question based on CV.
+        Answer question based on CV using hybrid retrieval.
+
+        Tier 1: Try extracted data first (direct contact/skills queries)
+        Tier 2: Fall back to RAG/FAISS (semantic/context queries)
 
         Args:
             question: Question in Hebrew or English
@@ -40,11 +89,20 @@ class QueryLogic:
             {
                 "question": str,
                 "answer": str,           # Short, direct answer only
-                "sources": List[Dict]    # chunks used as sources
+                "sources": List[Dict]    # chunks used as sources (or "extracted")
             }
         """
 
-        # Step 1: Retrieve relevant chunks (multilingual query)
+        # Tier 1: Try extracted data first
+        direct_answer = self._try_extracted_data_answer(question)
+        if direct_answer:
+            return {
+                "question": question,
+                "answer": direct_answer,
+                "sources": [{"type": "extracted_data", "source": "structured fields"}]
+            }
+
+        # Tier 2: Retrieve relevant chunks from RAG (multilingual query)
         chunks = self.vector_store.search(question, k=4)
 
         if not chunks:

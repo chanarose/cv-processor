@@ -9,6 +9,7 @@ sys.path.insert(0, 'src')
 
 from rag.vector_store import VectorStore
 from rag.query_logic import QueryLogic
+from agent.extraction_agent import extract_cv_data
 
 
 def main():
@@ -88,28 +89,44 @@ def main():
         print("Error: Resume is empty or too short.")
         return
 
-    # Step 2: Index CV
+    # Step 2: Extract & Index CV
     print("\n" + "="*60)
     print("📊 STEP 2: Processing Resume")
     print("="*60)
 
     try:
+        # Extract structured data
+        print("🔍 Extracting structured data...")
+        extraction_result = extract_cv_data(cv_text)
+        extracted_data = extraction_result.data.model_dump() if extraction_result.success else None
+
+        if extracted_data:
+            print(f"✓ Extracted: {extracted_data['first_name']} {extracted_data['last_name']}")
+            if extracted_data.get('email'):
+                print(f"  Email: {extracted_data['email']}")
+            if extracted_data.get('phone'):
+                print(f"  Phone: {extracted_data['phone']}")
+            if extracted_data.get('skills'):
+                print(f"  Skills: {len(extracted_data['skills'])} found")
+
+        # Index CV for RAG
+        print("\n📑 Indexing for semantic search...")
         vector_store = VectorStore()
         vector_store.add_cv(cv_text)
         print(f"✓ Resume indexed successfully!")
         print(f"  - Total chunks: {len(vector_store.chunks)}")
         print(f"  - Embedding model: multilingual-e5-small")
-        print(f"  - Supports: English & Hebrew questions")
+        print(f"  - Hybrid retrieval: Extracted data + Semantic search")
     except Exception as e:
-        print(f"Error: Failed to index CV: {e}")
+        print(f"Error: Failed to process CV: {e}")
         return
 
     # Step 3: Q&A Loop
     print("\n" + "="*60)
-    print("💬 STEP 3: Ask Questions")
+    print("💬 STEP 3: Ask Questions (Hybrid Retrieval)")
     print("="*60)
 
-    query_logic = QueryLogic(vector_store)
+    query_logic = QueryLogic(vector_store, extracted_data)
 
     print("\nYou can now ask questions about the resume.")
     print("Type 'quit' or 'exit' to end.\n")

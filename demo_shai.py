@@ -9,6 +9,7 @@ sys.path.insert(0, 'src')
 
 from rag.vector_store import VectorStore
 from rag.query_logic import QueryLogic
+from agent.extraction_agent import extract_cv_data
 
 # Shai's Resume
 SHAI_CV = """
@@ -86,8 +87,19 @@ def main():
     print(f"  Chunks: {len(vector_store.chunks)}")
     print(f"  Model: multilingual-e5-small\n")
 
-    # Create query interface
-    query_logic = QueryLogic(vector_store)
+    # Extract structured data for hybrid retrieval
+    print("🔍 Extracting structured data for direct queries...")
+    extraction_result = extract_cv_data(SHAI_CV)
+    extracted_data = extraction_result.data.model_dump() if extraction_result.success else None
+
+    if extracted_data:
+        print(f"✓ Extracted: {extracted_data['first_name']} {extracted_data['last_name']}")
+        print(f"  Email: {extracted_data.get('email', 'N/A')}")
+        print(f"  Phone: {extracted_data.get('phone', 'N/A')}")
+        print(f"  Skills: {len(extracted_data.get('skills', []))} found\n")
+
+    # Create query interface with hybrid retrieval
+    query_logic = QueryLogic(vector_store, extracted_data)
 
     # Test questions - Hebrew and English
     test_questions = [
