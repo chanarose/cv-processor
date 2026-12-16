@@ -61,6 +61,38 @@ class VectorStore:
 
         return sections
 
+    def _map_chunks_to_sections(self, chunks: List[str], sections: dict) -> dict:
+        """Map each chunk to its section header."""
+        chunk_sections = {}
+
+        # For each chunk, find which section it belongs to
+        for i, chunk in enumerate(chunks):
+            chunk_lower = chunk.lower()
+            assigned = False
+
+            # Check if chunk starts with or contains a section header
+            for section_name in sections.keys():
+                if section_name.lower() in chunk_lower[:100]:
+                    chunk_sections[i] = section_name
+                    assigned = True
+                    break
+
+            # If not assigned, find section with most overlap
+            if not assigned:
+                max_overlap = 0
+                best_section = "General"
+
+                for section_name, section_text in sections.items():
+                    overlap = sum(1 for word in section_text.split()[:10]
+                                 if word.lower() in chunk_lower)
+                    if overlap > max_overlap:
+                        max_overlap = overlap
+                        best_section = section_name
+
+                chunk_sections[i] = best_section
+
+        return chunk_sections
+
     def chunk_text(self, text: str, chunk_size: int = 400, overlap: int = 80) -> List[str]:
         """Split text into overlapping chunks.
         Simple sentence-aware chunking that works with any text format.
@@ -104,6 +136,10 @@ class VectorStore:
     def add_cv(self, cv_text: str, cv_id: str = "cv_1") -> None:
         """Add CV to vector store with multilingual embeddings."""
         chunks = self.chunk_text(cv_text)
+        sections = self._extract_sections(cv_text)
+
+        # Map chunks to sections
+        chunk_sections = self._map_chunks_to_sections(chunks, sections)
 
         # Embed passages with "passage: " prefix
         embeddings = self.embedder.embed_passages(chunks)
@@ -113,6 +149,7 @@ class VectorStore:
             self.metadata.append({
                 "cv_id": cv_id,
                 "chunk_id": i,
+                "section": chunk_sections.get(i, "General"),  # ✅ Add section
                 "text": chunk
             })
 
@@ -164,11 +201,11 @@ class VectorStore:
 
         faiss.write_index(self.index, index_path)
 
-        with open(metadata_path, 'w') as f:
-            json.dump(self.metadata, f)
+        with open(metadata_path, 'w', encoding='utf-8') as f:
+            json.dump(self.metadata, f, ensure_ascii=False, indent=2)
 
-        with open(chunks_path, 'w') as f:
-            json.dump(self.chunks, f)
+        with open(chunks_path, 'w', encoding='utf-8') as f:
+            json.dump(self.chunks, f, ensure_ascii=False, indent=2)
 
     def load_store(self) -> None:
         """Load index and metadata from disk."""
